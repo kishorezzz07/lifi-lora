@@ -1,0 +1,56 @@
+
+#define LASER_PIN D2
+
+const int BIT_TIME = 1000;
+const int START_TIME = 3000;
+const int IDLE_TIME = 1500;
+
+void sendBit(bool bitValue) {
+  digitalWrite(LASER_PIN, bitValue ? HIGH : LOW);
+  delay(BIT_TIME);
+}
+
+void sendCharacter(byte data) {
+
+  // Start pulse
+  digitalWrite(LASER_PIN, HIGH);
+  delay(START_TIME);
+
+  // Send 8 data bits, LSB first
+  for (int i = 0; i < 8; i++) {
+    sendBit((data >> i) & 1);
+  }
+
+  // Laser OFF between characters
+  digitalWrite(LASER_PIN, LOW);
+  delay(IDLE_TIME);
+}
+
+void setup() {
+  pinMode(LASER_PIN, OUTPUT);
+  digitalWrite(LASER_PIN, LOW);
+
+  Serial.begin(9600);
+  Serial.setTimeout(10000);
+
+  Serial.println("LiFi Transmitter Ready");
+  Serial.println("Enter text:");
+}
+
+void loop() {
+  if (Serial.available()) {
+
+    String message = Serial.readStringUntil('\n');
+
+    Serial.print("Sending: ");
+    Serial.println(message);
+
+    for (int i = 0; i < message.length(); i++) {
+      sendCharacter((byte)message[i]);
+    }
+
+    digitalWrite(LASER_PIN, LOW);
+
+    Serial.println("Transmission completed!");
+  }
+}

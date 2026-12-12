@@ -1,0 +1,51 @@
+
+#define LDR_PIN D2
+
+const int BIT_TIME = 1000;
+const int START_TIME = 3000;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LDR_PIN, INPUT);
+
+  Serial.println();
+  Serial.println("LiFi Receiver Ready");
+  Serial.println("Waiting for data...");
+}
+
+void loop() {
+
+  // Wait for idle condition: laser OFF = LDR HIGH
+  while (digitalRead(LDR_PIN) == LOW) {
+    delay(5);
+  }
+
+  // Wait for start pulse: laser ON = LDR LOW
+  while (digitalRead(LDR_PIN) == HIGH) {
+    delay(5);
+  }
+
+  // Skip start pulse and reach the middle
+  // of the first data bit
+  delay(START_TIME + (BIT_TIME / 2));
+
+  byte receivedData = 0;
+
+  // Read 8 data bits
+  for (int i = 0; i < 8; i++) {
+
+    if (digitalRead(LDR_PIN) == LOW) {
+      receivedData |= (1 << i);
+    }
+
+    delay(BIT_TIME);
+  }
+
+  // Print received character
+  Serial.print((char)receivedData);
+
+  // Wait for laser OFF before next character
+  while (digitalRead(LDR_PIN) == LOW) {
+    delay(5);
+  }
+}

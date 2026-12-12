@@ -1,0 +1,39 @@
+
+#define LDR_PIN D2
+
+int previousState = -1;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(LDR_PIN, INPUT);
+
+  Serial.println("================================");
+  Serial.println("     Li-Fi RECEIVER STARTED");
+  Serial.println("================================");
+  Serial.println("Waiting for laser signal...");
+}
+
+void loop() {
+
+  int sensorValue = digitalRead(LDR_PIN);
+
+  if (sensorValue != previousState) {
+
+    Serial.print("Sensor Output: ");
+    Serial.println(sensorValue);
+
+    if (sensorValue == LOW) {
+      Serial.println("Light State: LOW");
+    }
+    else {
+      Serial.println("Light State: HIGH");
+    }
+
+    Serial.println("------------------------");
+
+    previousState = sensorValue;
+  }
+
+  delay(10);
+}

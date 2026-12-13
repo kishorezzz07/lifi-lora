@@ -1,0 +1,132 @@
+
+#include <DHT.h>
+
+// Sensor and laser pins
+#define DHTPIN D2
+#define DHTTYPE DHT11
+
+#define IR_PIN D7
+#define LASER_PIN D1
+
+DHT dht(DHTPIN, DHTTYPE);
+
+// Optical transmission speed
+#define BIT_TIME 100
+
+// Laser OFF = 0
+// Laser ON  = 1
+
+void sendBit(byte bitValue) {
+  digitalWrite(LASER_PIN, bitValue ? HIGH : LOW);
+  delay(BIT_TIME);
+}
+
+void sendByte(byte data) {
+
+  // Start bit
+  sendBit(1);
+
+  // 8 data bits
+  for (int i = 0; i < 8; i++) {
+    sendBit((data >> i) & 1);
+  }
+
+  // Stop bit
+  sendBit(0);
+}
+
+void sendMessage(String message) {
+
+  // Synchronization pulse
+  digitalWrite(LASER_PIN, HIGH);
+  delay(300);
+
+  digitalWrite(LASER_PIN, LOW);
+  delay(200);
+
+  // Send message characters
+  for (int i = 0; i < message.length(); i++) {
+    sendByte((byte)message[i]);
+  }
+
+  // Laser OFF after transmission
+  digitalWrite(LASER_PIN, LOW);
+}
+
+void setup() {
+
+  Serial.begin(9600);
+
+  pinMode(DHTPIN, INPUT);
+  pinMode(IR_PIN, INPUT);
+  pinMode(LASER_PIN, OUTPUT);
+
+  digitalWrite(LASER_PIN, LOW);
+
+  dht.begin();
+
+  Serial.println();
+  Serial.println("================================");
+  Serial.println("     Li-Fi TRANSMITTER");
+  Serial.println("================================");
+
+  delay(2000);
+}
+
+void loop() {
+
+  // 1. Read humidity
+  float humidity = dht.readHumidity();
+
+  if (isnan(humidity)) {
+    Serial.println("DHT ERROR - Check power and wiring");
+    digitalWrite(LASER_PIN, LOW);
+    delay(2500);
+    return;
+  }
+
+  // 2. Read IR sensor
+  int irValue = digitalRead(IR_PIN);
+
+  // Common IR module: LOW = object detected
+  int objectStatus = (irValue == LOW) ? 1 : 0;
+
+  // 3. Prepare data
+  String message = "H=";
+  message += String(humidity, 1);
+  message += ",IR=";
+  message += String(objectStatus);
+  message += "\n";
+
+  // 4. Display sensor values
+  Serial.println("----------------------------");
+
+  Serial.print("Humidity: ");
+  Serial.print(humidity);
+  Serial.println(" %");
+
+  Serial.print("IR Sensor: ");
+
+  if (objectStatus == 1) {
+    Serial.println("OBJECT DETECTED");
+  } else {
+    Serial.println("NO OBJECT");
+  }
+
+  Serial.print("Data Packet: ");
+  Serial.print(message);
+
+  // 5. Transmit through laser
+  Serial.println("Laser transmission started");
+
+  sendMessage(message);
+
+  Serial.println("Transmission completed");
+  Serial.println("----------------------------");
+
+  // Wait before next reading
+  delay(2500);
+}
+
+
+

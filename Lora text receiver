@@ -1,0 +1,54 @@
+RA-02 SX1278	Receiver ESP8266
+VCC	3.3V
+GND	GND
+SCK	D5
+MISO	D6
+MOSI	D7
+NSS	D8
+RESET	D0
+DIO0	D2
+
+
+#include <SPI.h>
+#include <LoRa.h>
+
+#define SS    D8
+#define RST   D0
+#define DIO0  D2
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  LoRa.setPins(SS, RST, DIO0);
+
+  Serial.println("LoRa Receiver Starting...");
+
+  if (!LoRa.begin(433E6)) {
+    Serial.println("LoRa Initialization Failed!");
+    while (1) {
+      delay(1000);
+    }
+  }
+
+  Serial.println("LoRa Receiver Ready!");
+  Serial.println("Waiting for messages...");
+}
+
+void loop() {
+  int packetSize = LoRa.parsePacket();
+
+  if (packetSize) {
+    String received = "";
+
+    while (LoRa.available()) {
+      received += (char)LoRa.read();
+    }
+
+    Serial.print("Received: ");
+    Serial.println(received);
+
+    Serial.print("RSSI: ");
+    Serial.println(LoRa.packetRssi());
+  }
+}
